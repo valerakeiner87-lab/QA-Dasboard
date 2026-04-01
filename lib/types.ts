@@ -5,11 +5,32 @@ export interface Audit {
   score: number;
   criticalError: boolean;
   observations: string;
+  ticketNumber?: string;
+  errorType?: 'Proceso' | 'Herramientas' | 'Conocimiento' | 'Cumplimiento' | 'Ninguno';
 }
 
 export interface Advisor {
+  id?: string;
   name: string;
+  cedula?: string;
+  tenure?: string;
   supervisor?: string;
+  tmo?: number;
+  tnps?: number;
+  encuestas?: number;
+  nps?: number;
+  cumplimiento?: number;
+}
+
+export interface ProductivityHistory {
+  fecha: string;
+  mis: number;
+  forms: number;
+  objetivo: number;
+  cumplimiento: number;
+  horasLab: number;
+  horasSop: number;
+  cumplimientoAjustado: number;
 }
 
 export const INITIAL_ADVISORS = [

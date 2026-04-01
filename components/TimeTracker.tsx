@@ -1,7 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { Clock, Plus, Trash2, Save } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
-import { Session } from '@supabase/supabase-js';
 
 interface TimeEntry {
   id: string;
@@ -10,89 +8,62 @@ interface TimeEntry {
   date: string;
 }
 
-interface TimeTrackerProps {
-  session: Session | null;
-}
+interface TimeTrackerProps {}
 
-export function TimeTracker({ session }: TimeTrackerProps) {
+export function TimeTracker({}: TimeTrackerProps) {
   const [entries, setEntries] = useState<TimeEntry[]>([]);
   const [description, setDescription] = useState('');
   const [duration, setDuration] = useState('');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchEntries = async () => {
-      if (!session?.user.id) return;
-      
+    const storedEntries = localStorage.getItem('timeEntries');
+    if (storedEntries) {
+      const allEntries: TimeEntry[] = JSON.parse(storedEntries);
       const today = new Date().toISOString().split('T')[0];
-      
-      const { data, error } = await supabase
-        .from('time_entries')
-        .select('*')
-        .eq('user_id', session.user.id)
-        .eq('date', today)
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        console.error('Error fetching time entries:', error);
-      } else if (data) {
-        setEntries(data);
-      }
-      setLoading(false);
-    };
-
-    if (session) {
-      fetchEntries();
+      const todaysEntries = allEntries.filter(e => e.date === today);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setEntries(todaysEntries);
     }
-  }, [session]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLoading(false);
+  }, []);
 
   const handleAddEntry = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!description.trim() || !duration || !session?.user.id) return;
+    if (!description.trim() || !duration) return;
 
     const today = new Date().toISOString().split('T')[0];
-    const newEntry = {
-      user_id: session.user.id,
+    const newEntry: TimeEntry = {
+      id: crypto.randomUUID(),
       description: description.trim(),
       duration_minutes: parseInt(duration, 10),
       date: today,
     };
 
-    const { data, error } = await supabase
-      .from('time_entries')
-      .insert([newEntry])
-      .select()
-      .single();
+    const updatedEntries = [newEntry, ...entries];
+    setEntries(updatedEntries);
+    
+    // Save to localStorage
+    const storedEntries = localStorage.getItem('timeEntries');
+    const allEntries: TimeEntry[] = storedEntries ? JSON.parse(storedEntries) : [];
+    localStorage.setItem('timeEntries', JSON.stringify([newEntry, ...allEntries]));
 
-    if (error) {
-      console.error('Error adding time entry:', error);
-      alert('Error al guardar la novedad.');
-      return;
-    }
-
-    if (data) {
-      setEntries([data, ...entries]);
-      setDescription('');
-      setDuration('');
-    }
+    setDescription('');
+    setDuration('');
   };
 
   const handleDeleteEntry = async (id: string) => {
-    if (!session?.user.id) return;
+    const updatedEntries = entries.filter(entry => entry.id !== id);
+    setEntries(updatedEntries);
 
-    const { error } = await supabase
-      .from('time_entries')
-      .delete()
-      .eq('id', id)
-      .eq('user_id', session.user.id);
-
-    if (error) {
-      console.error('Error deleting time entry:', error);
-      alert('Error al eliminar la novedad.');
-      return;
+    // Save to localStorage
+    const storedEntries = localStorage.getItem('timeEntries');
+    if (storedEntries) {
+      const allEntries: TimeEntry[] = JSON.parse(storedEntries);
+      const newAllEntries = allEntries.filter(e => e.id !== id);
+      localStorage.setItem('timeEntries', JSON.stringify(newAllEntries));
     }
-
-    setEntries(entries.filter(entry => entry.id !== id));
   };
 
   const totalMinutes = entries.reduce((acc, curr) => acc + curr.duration_minutes, 0);

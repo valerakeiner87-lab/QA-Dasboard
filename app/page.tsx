@@ -1,206 +1,128 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Plus, BarChart3, LogOut, LayoutDashboard, FileAudio, Clock } from 'lucide-react';
-import { Audit, Advisor } from '@/lib/types';
+import { Plus, BarChart3, LayoutDashboard, FileAudio, Clock } from 'lucide-react';
+import { Audit, Advisor, ProductivityHistory } from '@/lib/types';
 import { AddAuditModal } from '@/components/AddAuditModal';
-import { DashboardOverview } from '@/components/DashboardOverview';
-import { AdvisorsList } from '@/components/AdvisorsList';
-import { RecentAudits } from '@/components/RecentAudits';
 import { AdvisorsManager } from '@/components/AdvisorsManager';
-import { ProductivityPanel } from '@/components/ProductivityPanel';
-import { WeeklyCoverage } from '@/components/WeeklyCoverage';
 import { AIAuditor } from '@/components/AIAuditor';
 import { TimeTracker } from '@/components/TimeTracker';
-import { Auth } from '@/components/Auth';
-import { supabase } from '@/lib/supabase';
-import { Session } from '@supabase/supabase-js';
+
+import { FijoSoporteDashboard } from '@/components/FijoSoporteDashboard';
 
 type Tab = 'dashboard' | 'ai-auditor' | 'time-tracker';
 
+const MOCK_AGENTS: Advisor[] = [
+  { id: "1", name: "Ana Maria Jaramillo Ballesteros", cedula: "1043122200", tenure: "12+", supervisor: "Cindy Johana Palma", tmo: 301, tnps: 0.53, encuestas: 19, nps: 0.47, cumplimiento: 0.81 },
+  { id: "2", name: "Andrea Carolina Muñoz Sánchez", cedula: "1043122484", tenure: "0-3", supervisor: "Angie Juliana Cervantes", tmo: 401, tnps: 0.54, encuestas: 57, nps: 0.73, cumplimiento: 0.72 },
+  { id: "3", name: "Angelica Beatriz Ramirez Jaramillo", cedula: "55237848", tenure: "9-12", supervisor: "Sammyn Jou Acuña", tmo: 374, tnps: 0.75, encuestas: 61, nps: 0.75, cumplimiento: 0.85 },
+  { id: "4", name: "Betzy Juliana Baron Mulett", cedula: "1002021794", tenure: "0-3", supervisor: "Cindy Johana Palma", tmo: 491, tnps: 0.64, encuestas: 46, nps: 0.76, cumplimiento: 0.65 },
+  { id: "5", name: "Lohana Maria Mejia Estrada", cedula: "1002132436", tenure: "9-12", supervisor: "Sammyn Jou Acuña", tmo: 400, tnps: 0.92, encuestas: 49, nps: 0.89, cumplimiento: 0.90 },
+  { id: "6", name: "Melani Daniela Barrios Hernández", cedula: "1126251607", tenure: "0-3", supervisor: "Angie Juliana Cervantes", tmo: 329, tnps: 0.75, encuestas: 52, nps: 0.71, cumplimiento: 0.78 },
+];
+
+const MOCK_PRODUCTIVITY_HISTORY: ProductivityHistory[] = [
+  { fecha: '2026-03-30', mis: 0, forms: 9, objetivo: 11.11, cumplimiento: 0.81, horasLab: 8, horasSop: 4, cumplimientoAjustado: 1.62 },
+  { fecha: '2026-03-31', mis: 8, forms: 0, objetivo: 11.11, cumplimiento: 0.72, horasLab: 8, horasSop: 2.5, cumplimientoAjustado: 1.04 },
+  { fecha: '2026-04-01', mis: 10, forms: 2, objetivo: 11.11, cumplimiento: 0.95, horasLab: 8, horasSop: 1, cumplimientoAjustado: 1.20 },
+  { fecha: '2026-04-02', mis: 7, forms: 5, objetivo: 11.11, cumplimiento: 0.88, horasLab: 8, horasSop: 3, cumplimientoAjustado: 1.45 },
+  { fecha: '2026-04-03', mis: 9, forms: 3, objetivo: 11.11, cumplimiento: 0.92, horasLab: 8, horasSop: 2, cumplimientoAjustado: 1.30 },
+];
+
 export default function Dashboard() {
-  const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
   
   const [audits, setAudits] = useState<Audit[]>([]);
   const [advisors, setAdvisors] = useState<Advisor[]>([]);
+  const [productivityHistory, setProductivityHistory] = useState<ProductivityHistory[]>([]);
   const [qaName, setQaName] = useState('Keiner Valera');
   const [supportHours, setSupportHours] = useState('00:00:00');
   
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setLoading(false);
-    });
+    // Load data from localStorage
+    const storedAudits = localStorage.getItem('audits');
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (storedAudits) setAudits(JSON.parse(storedAudits));
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-    });
+    const storedAdvisors = localStorage.getItem('advisors');
+    if (storedAdvisors) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setAdvisors(JSON.parse(storedAdvisors));
+    } else {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setAdvisors(MOCK_AGENTS);
+    }
 
-    return () => subscription.unsubscribe();
+    const storedProductivity = localStorage.getItem('productivityHistory');
+    if (storedProductivity) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setProductivityHistory(JSON.parse(storedProductivity));
+    } else {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setProductivityHistory(MOCK_PRODUCTIVITY_HISTORY);
+    }
+
+    const storedQaName = localStorage.getItem('qaName');
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (storedQaName) setQaName(storedQaName);
+
+    const storedSupportHours = localStorage.getItem('supportHours');
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (storedSupportHours) setSupportHours(storedSupportHours);
+
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLoading(false);
   }, []);
 
+  // Save to localStorage whenever state changes
   useEffect(() => {
-    const fetchData = async () => {
-      if (!session?.user.id) return;
-
-      // Fetch settings
-      const { data: settingsData } = await supabase
-        .from('user_settings')
-        .select('*')
-        .eq('user_id', session.user.id)
-        .single();
-        
-      if (settingsData) {
-        if (settingsData.qa_name) setQaName(settingsData.qa_name);
-        if (settingsData.support_hours) setSupportHours(settingsData.support_hours);
-      }
-
-      // Fetch advisors
-      const { data: advisorsData } = await supabase
-        .from('advisors')
-        .select('name, supervisor')
-        .eq('user_id', session.user.id);
-        
-      if (advisorsData) {
-        setAdvisors(advisorsData.map(a => ({ name: a.name, supervisor: a.supervisor })));
-      }
-
-      // Fetch audits
-      const { data: auditsData } = await supabase
-        .from('audits')
-        .select('*')
-        .eq('user_id', session.user.id);
-        
-      if (auditsData) {
-        setAudits(auditsData.map(a => ({
-          id: a.id,
-          advisorName: a.advisor_name,
-          date: a.date,
-          score: a.score,
-          criticalError: a.critical_error,
-          observations: a.observations
-        })));
-      }
-    };
-
-    if (session) {
-      fetchData();
+    if (!loading) {
+      localStorage.setItem('audits', JSON.stringify(audits));
+      localStorage.setItem('advisors', JSON.stringify(advisors));
+      localStorage.setItem('productivityHistory', JSON.stringify(productivityHistory));
+      localStorage.setItem('qaName', qaName);
+      localStorage.setItem('supportHours', supportHours);
     }
-  }, [session]);
+  }, [audits, advisors, productivityHistory, qaName, supportHours, loading]);
 
   const handleAddAudit = async (newAudit: Omit<Audit, 'id'>) => {
-    if (!session?.user.id) return;
-    
-    const { data, error } = await supabase
-      .from('audits')
-      .insert([{
-        user_id: session.user.id,
-        advisor_name: newAudit.advisorName,
-        date: newAudit.date,
-        score: newAudit.score,
-        critical_error: newAudit.criticalError,
-        observations: newAudit.observations
-      }])
-      .select()
-      .single();
-
-    if (error) {
-      console.error("Error adding audit", error);
-      alert("Error al guardar la auditoría");
-      return;
-    }
-
-    if (data) {
-      const audit: Audit = {
-        id: data.id,
-        advisorName: data.advisor_name,
-        date: data.date,
-        score: data.score,
-        criticalError: data.critical_error,
-        observations: data.observations
-      };
-      setAudits((prev) => [...prev, audit]);
-    }
+    const audit: Audit = {
+      ...newAudit,
+      id: crypto.randomUUID()
+    };
+    setAudits((prev) => [...prev, audit]);
   };
 
   const handleAddAdvisors = async (newAdvisors: Advisor[]) => {
-    if (!session?.user.id) return;
-    
     const toAdd = newAdvisors.filter(newAdv => !advisors.some(a => a.name === newAdv.name));
     if (toAdd.length === 0) return;
-
-    const { error } = await supabase
-      .from('advisors')
-      .upsert(
-        toAdd.map(adv => ({ name: adv.name, supervisor: adv.supervisor, user_id: session.user.id })),
-        { onConflict: 'user_id,name' }
-      );
-
-    if (error) {
-      console.error("Error adding advisors", error);
-      alert("Error al guardar los asesores");
-      return;
-    }
-
     setAdvisors([...advisors, ...toAdd]);
   };
 
   const handleRemoveAdvisor = async (advisorName: string) => {
-    if (!session?.user.id) return;
-    
-    const { error } = await supabase
-      .from('advisors')
-      .delete()
-      .eq('name', advisorName)
-      .eq('user_id', session.user.id);
-
-    if (error) {
-      console.error("Error removing advisor", error);
-      alert("Error al eliminar el asesor");
-      return;
-    }
-
     setAdvisors(advisors.filter(a => a.name !== advisorName));
   };
 
   const handleUpdateQaName = async (name: string) => {
     setQaName(name);
-    if (!session?.user.id) return;
-    
-    await supabase.from('user_settings').upsert({
-      user_id: session.user.id,
-      qa_name: name,
-      support_hours: supportHours
-    });
   };
 
   const handleUpdateSupportHours = async (hours: string) => {
     setSupportHours(hours);
-    if (!session?.user.id) return;
-    
-    await supabase.from('user_settings').upsert({
-      user_id: session.user.id,
-      qa_name: qaName,
-      support_hours: hours
-    });
   };
 
-  const handleSignOut = async () => {
-    await supabase.auth.signOut();
-  };
+  const [isMounted, setIsMounted] = useState(false);
 
-  if (loading) {
-    return <div className="flex min-h-screen items-center justify-center bg-zinc-50 dark:bg-zinc-950 text-zinc-500">Cargando...</div>;
-  }
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setIsMounted(true);
+  }, []);
 
-  if (!session) {
-    return <Auth />;
+  if (!isMounted) {
+    return null;
   }
 
   return (
@@ -223,13 +145,6 @@ export default function Dashboard() {
             >
               <Plus className="h-4 w-4" />
               <span className="hidden sm:inline">Nueva Auditoría</span>
-            </button>
-            <button
-              onClick={handleSignOut}
-              className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
-              title="Cerrar sesión"
-            >
-              <LogOut className="h-4 w-4" />
             </button>
           </div>
         </div>
@@ -277,31 +192,22 @@ export default function Dashboard() {
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {activeTab === 'dashboard' && (
           <div className="space-y-8">
-            <DashboardOverview audits={audits} />
-            
-            <ProductivityPanel 
-              audits={audits} 
-              supportHours={supportHours}
-              onSupportHoursChange={handleUpdateSupportHours}
-            />
-            
-            <WeeklyCoverage audits={audits} advisors={advisors} />
-            
-            <AdvisorsManager 
+            <FijoSoporteDashboard 
               advisors={advisors} 
-              onAddAdvisors={handleAddAdvisors}
-              onRemoveAdvisor={handleRemoveAdvisor}
-              qaName={qaName} 
-              setQaName={handleUpdateQaName} 
+              productivityHistory={productivityHistory} 
+              qaName={qaName}
+              audits={audits}
             />
             
-            <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-              <div className="lg:col-span-2">
-                <AdvisorsList audits={audits} advisors={advisors} />
-              </div>
-              <div className="lg:col-span-1">
-                <RecentAudits audits={audits} />
-              </div>
+            <div className="mt-12 border-t border-slate-200 dark:border-zinc-800 pt-8">
+              <h3 className="text-xl font-bold mb-6">Gestión de Asesores</h3>
+              <AdvisorsManager 
+                advisors={advisors} 
+                onAddAdvisors={handleAddAdvisors}
+                onRemoveAdvisor={handleRemoveAdvisor}
+                qaName={qaName} 
+                setQaName={handleUpdateQaName} 
+              />
             </div>
           </div>
         )}
@@ -311,7 +217,7 @@ export default function Dashboard() {
         )}
 
         {activeTab === 'time-tracker' && (
-          <TimeTracker session={session} />
+          <TimeTracker />
         )}
       </main>
 

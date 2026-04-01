@@ -15,6 +15,8 @@ export function AddAuditModal({ isOpen, onClose, onAdd, advisors }: AddAuditModa
   const [score, setScore] = useState<number | ''>('');
   const [criticalError, setCriticalError] = useState(false);
   const [observations, setObservations] = useState('');
+  const [ticketNumber, setTicketNumber] = useState('');
+  const [errorType, setErrorType] = useState<'Proceso' | 'Herramientas' | 'Conocimiento' | 'Cumplimiento' | 'Ninguno'>('Ninguno');
 
   if (!isOpen) return null;
 
@@ -28,6 +30,8 @@ export function AddAuditModal({ isOpen, onClose, onAdd, advisors }: AddAuditModa
       score: criticalError ? 0 : Number(score),
       criticalError,
       observations,
+      ticketNumber,
+      errorType,
     });
 
     // Reset form
@@ -36,6 +40,8 @@ export function AddAuditModal({ isOpen, onClose, onAdd, advisors }: AddAuditModa
     setScore('');
     setCriticalError(false);
     setObservations('');
+    setTicketNumber('');
+    setErrorType('Ninguno');
     onClose();
   };
 
@@ -79,6 +85,17 @@ export function AddAuditModal({ isOpen, onClose, onAdd, advisors }: AddAuditModa
           </div>
 
           <div>
+            <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">Número de Boleta</label>
+            <input
+              type="text"
+              value={ticketNumber}
+              onChange={(e) => setTicketNumber(e.target.value)}
+              className="w-full rounded-lg border border-zinc-300 bg-white p-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+              placeholder="Ej. INC0012345"
+            />
+          </div>
+
+          <div>
             <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">Calificación (0-100)</label>
             <input
               type="number"
@@ -102,6 +119,21 @@ export function AddAuditModal({ isOpen, onClose, onAdd, advisors }: AddAuditModa
             <label htmlFor="criticalError" className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
               Error Crítico (Cero Automático)
             </label>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300">Tipo de Error</label>
+            <select
+              value={errorType}
+              onChange={(e) => setErrorType(e.target.value as any)}
+              className="w-full rounded-lg border border-zinc-300 bg-white p-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+            >
+              <option value="Ninguno">Ninguno</option>
+              <option value="Proceso">Proceso</option>
+              <option value="Herramientas">Herramientas</option>
+              <option value="Conocimiento">Conocimiento</option>
+              <option value="Cumplimiento">Cumplimiento</option>
+            </select>
           </div>
 
           <div>
